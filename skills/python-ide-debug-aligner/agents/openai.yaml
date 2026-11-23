@@ -1,0 +1,7 @@
+interface:
+  display_name: "Python IDE Debug Aligner"
+  short_description: "Align Python Run/Debug between PyCharm and VS Code / Antigravity / Cursor"
+  default_prompt: "Use $python-ide-debug-aligner to diagnose why this Python script or test runs in PyCharm but fails in VS Code / Antigravity / Cursor, and configure .vscode/settings.json and launch.json to fix it."
+
+policy:
+  allow_implicit_invocation: true
