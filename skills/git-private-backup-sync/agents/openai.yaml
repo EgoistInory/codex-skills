@@ -1,0 +1,4 @@
+interface:
+  display_name: "Git Private Backup Sync"
+  short_description: "Attach a private GitHub backup remote and mirror all branches/tags"
+  default_prompt: "Use $git-private-backup-sync to create a private GitHub backup repo, add a backup remote without touching origin, and sync all branches and tags."
