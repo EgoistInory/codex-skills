@@ -1,0 +1,4 @@
+interface:
+  display_name: "Frontend Aesthetic Calibration"
+  short_description: "Adaptive reference-research & flagship UI aesthetic calibration workflow"
+  default_prompt: "Audit and elevate this project's frontend aesthetics using $frontend-aesthetic-calibration: decide whether to directly prescribe a high-confidence design system or inspect live template showcases, write DESIGN.md, and verify in browser."

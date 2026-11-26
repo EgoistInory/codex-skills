@@ -33,6 +33,7 @@ codex-skills/
 | `fanqie-novel-workflow` | 番茄小说创作编排，覆盖选题预检、开篇小样、逐章写前检查、阶段扩写、审校、状态交接与投稿导出。 |
 | `fanqie-signing-quality-optimization` | 番茄小说签约与推荐质量全生命周期优化规范 2.0（九大质量闸门、题材纯度与受众预期防错位、真实代价防神仙平推、敏捷MVP验证流程、签约与推荐算法反断推防低质治理）。 |
 | `frontend-acceptance-workflow` | 前端实现、浏览器验收、回归排查与交付闭环。 |
+| `frontend-aesthetic-calibration` | 前端整体审美调教与高级感重构指南：按场景置信度自适应决定“直接出高自信设计方向”或“主动实地调研模板聚合站并批判性融合”，沉淀 `DESIGN.md` 并完成浏览器视觉验收闭环。 |
 | `frontend-netlify-release` | 前端项目 Netlify 发布前检查、干净发布目录、MCP/CLI 发布与失败止损流程。 |
 | `git-private-backup-sync` | 在不改动 `origin` 的前提下，为已有 Git 仓库新建脱敏/自定义命名的 GitHub 私有备份仓库，关联 `backup` 远程（支持复用 SSH Host 别名）并镜像同步全部分支与标签。 |
 | `hatch-pet` | Codex pet / spritesheet 生成、校验与打包流程。 |
