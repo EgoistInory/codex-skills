@@ -1,0 +1,4 @@
+interface:
+  display_name: "macOS Persistent Automation"
+  short_description: "Harden Mac mini launchd, daemon loops, sleep, TCC, locks, and logs"
+  default_prompt: "Use $macos-persistent-automation to deploy or harden a 24/7 Mac mini scheduled/persistent automation service without launchd, sleep, TCC, or lockfile pitfalls."
