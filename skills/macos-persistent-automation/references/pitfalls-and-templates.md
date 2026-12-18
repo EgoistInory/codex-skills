@@ -221,7 +221,17 @@ case "${REPO_ROOT}" in
     ;;
 esac
 
-# 3) pmset 休眠与断电自启检查
+# 3) LaunchAgent 加载与 xpcproxy 死锁检测
+LAUNCHCTL_INFO="$(launchctl print "gui/$(id -u)/${LABEL}" 2>/dev/null || true)"
+if [[ -n "${LAUNCHCTL_INFO}" ]]; then
+  if printf '%s\n' "${LAUNCHCTL_INFO}" | grep -q "state = xpcproxy"; then
+    echo "[WARN] LaunchAgent 卡在 xpcproxy 状态（macOS backgroundtaskmanagementd/smd 死锁）；可运行: sudo killall -9 backgroundtaskmanagementd smd xpcproxy"
+  else
+    echo "[OK] LaunchAgent 当前已加载"
+  fi
+fi
+
+# 4) pmset 休眠与断电自启检查
 if command -v pmset >/dev/null 2>&1; then
   PMSET_OUT="$(pmset -g 2>/dev/null || true)"
   SLEEP_VAL="$(printf '%s\n' "${PMSET_OUT}" | awk '/^\s*sleep\s/{print $2; exit}' || true)"
@@ -230,3 +240,33 @@ if command -v pmset >/dev/null 2>&1; then
   [[ -n "${AUTORESTART_VAL}" && "${AUTORESTART_VAL}" != "1" ]] && echo "[INFO] autorestart=${AUTORESTART_VAL}，建议 sudo pmset -a autorestart 1"
 fi
 ```
+
+---
+
+## 5. 彻底卸载与善后清场模板（Decommissioning Checklist）
+
+面向小白用户的 README 与 `uninstall.sh` 标准善后片段（注意区分“仅停定时任务”与“彻底删库清场”）：
+
+```bash
+# 1. 注销当前用户 launchd 会话中的定时任务（兼容新旧 macOS）
+LABEL="com.example.local-automation"
+PLIST_PATH="${HOME}/Library/LaunchAgents/${LABEL}.plist"
+launchctl bootout "gui/$(id -u)/${LABEL}" 2>/dev/null \
+  || launchctl unload "${PLIST_PATH}" 2>/dev/null || true
+
+# 2. 删除用户级 LaunchAgent 配置，防止重启后再次被系统拉起
+rm -f "${PLIST_PATH}"
+
+# 3. 验证已彻底移除（预期输出「已清理完毕」）
+launchctl list | grep "${LABEL}" || echo "已清理完毕"
+
+# 4. 如曾在终端运行 --daemon 常驻进程，一并停止
+pkill -f "main\.py.*--daemon" 2>/dev/null || true
+
+# 5. 彻底弃用清场（按需手动执行，以下产物均收口在项目目录内，不影响系统日常应用）
+# rm -rf ~/Projects/<project>                     # 清理 .env / .venv / logs / data / 隔离浏览器 Profile
+# rm -rf ~/Library/Caches/ms-playwright           # 若曾下载 Playwright 备用浏览器且无其他项目使用
+# sudo pmset -a sleep 10 autorestart 0            # 可选：恢复系统默认休眠策略
+```
+
+> 若配套了 GitHub Actions 云端哨兵，文档中还需提醒用户在仓库 `Actions -> <workflow> -> ... -> Disable workflow` 停用定时任务，并按需删除仓库 Secrets。

@@ -1,6 +1,6 @@
 ---
 name: macos-persistent-automation
-description: Design, harden, and troubleshoot 24/7 persistent and scheduled local automation on Mac mini / macOS (launchd LaunchAgents, terminal --daemon loops, persistent GUI browser profiles, and unattended hardware/IO jobs). Use when deploying or debugging macOS background/scheduled tasks that suffer from App Nap throttling, display/system sleep suspension, TCC Desktop/Documents permission blocks, Keychain or GUI session loss, stale Chrome SingletonLock crashes, concurrent run races, unbounded log growth, or missed StartCalendarInterval triggers.
+description: Design, harden, troubleshoot, and cleanly decommission 24/7 persistent and scheduled local automation on Mac mini / macOS (launchd LaunchAgents, terminal --daemon staggered failover loops, persistent GUI browser profiles, and unattended hardware/IO jobs). Use when deploying, debugging, or uninstalling macOS background/scheduled tasks that suffer from App Nap throttling, display/system sleep suspension, TCC Desktop/Documents permission blocks, Keychain or GUI session loss, stale Chrome SingletonLock crashes, macOS xpcproxy/backgroundtaskmanagementd deadlocks, concurrent run races, unbounded log growth, or missed StartCalendarInterval triggers.
 ---
 
 # macOS Persistent Automation（Mac mini 持久化与定时无人值守避坑指南）
@@ -9,7 +9,7 @@ description: Design, harden, and troubleshoot 24/7 persistent and scheduled loca
 
 ---
 
-## 1. Mac mini 本地运维七大高频雷区（诊断与根因矩阵）
+## 1. Mac mini 本地运维八大高频雷区（诊断与根因矩阵）
 
 | 雷区 | 典型故障现象 | 深层根因 | 标准避坑方案 |
 | :--- | :--- | :--- | :--- |
@@ -20,6 +20,7 @@ description: Design, harden, and troubleshoot 24/7 persistent and scheduled loca
 | **5. 注销登录丢失图形会话** | 重启或切用户后 GUI 应用弹窗失败、系统钥匙串未解锁导致登录态丢失 | 退出登录（Logout）会销毁用户的 `gui/<uid>` 窗口服务与钥匙串解锁状态 | 保持当前账号桌面登录，日常仅使用锁屏（`Ctrl+Cmd+Q`）；配置 `pmset` 关闭休眠并开启断电自动重启 |
 | **6. 日志写满磁盘与静默失败** | 跑几个月后日志占满硬盘，或任务其实已连续失效多天却无人知晓 | `launchd` 的 `StandardOutPath` / `StandardErrorPath` 无限追加；缺乏可观测心跳 | 业务内挂载 `RotatingFileHandler`（如 `2MB x 3` 并自动脱敏）；启动脚本截断超限重定向日志；原子写入 `heartbeat.json` |
 | **7. 定时不准与单点失联** | 依赖外部 CI 定时经常排队延迟跨天，或本机断网停电后漏跑无感知 | 免费云端定时无 SLA；纯本机运行又缺少异地健康兜底 | 采用**“本机定时主执行 + 云端只读哨兵巡检”**双活架构：本机准点执行，云端仅做只读状态核对与告警 |
+| **8. macOS `xpcproxy` 系统级死锁** | `launchctl print` 显示任务已加载，但到点不写日志、状态长期停留在 `state = xpcproxy` 且 `execs = 0` | macOS `backgroundtaskmanagementd` 校验某些第三方 Legacy Daemon（如更新器）时卡死，连带阻塞 `smd` 导致全机 `LaunchAgent` 无法 `exec()` | `--doctor` 主动检测 `state = xpcproxy` 并提示 `sudo killall -9 backgroundtaskmanagementd smd xpcproxy`；高可靠场景将 `--daemon` 错峰 3 分钟与 `launchd` 组成主备热备，通过 `heartbeat.json` + 账号/配置摘要实现**主路成功则备路零开销跳过、主路卡死则备路自动接管** |
 
 ---
 
@@ -33,7 +34,7 @@ description: Design, harden, and troubleshoot 24/7 persistent and scheduled loca
 
 ---
 
-## 3. 标准化五步落地工作流（5-Step Workflow）
+## 3. 标准化六步落地工作流（6-Step Workflow）
 
 详细代码片段与 Plist 模板见 [`references/pitfalls-and-templates.md`](references/pitfalls-and-templates.md)。
 
@@ -57,9 +58,10 @@ description: Design, harden, and troubleshoot 24/7 persistent and scheduled loca
    - `RunAtLoad` 设为 `false`，防止每次登录/重装配置时误触发额外执行。
    - 使用现代域命令注册：`launchctl bootout "gui/$(id -u)/<label>"` 后 `launchctl bootstrap "gui/$(id -u)" <plist>`（兼容回退 `launchctl load -w`）。
 
-2. **模式 B：已授权终端 `--daemon` 守护循环（TCC / 严格权限兜底）**
-   - 当任务涉及敏感硬件（麦克风/摄像头）或受 `launchd` TCC 限制时，提供 `--daemon --at HH:MM` 模式在 `tmux` 或终端标签页常驻。
-   - 平时处于轻量级休眠等待（每 30 秒检查一次时间窗且响应 `SIGINT`/`SIGTERM`），**仅在命中执行窗口时**拉起 `caffeinate` 与业务进程，执行完毕立刻释放资源并刷新待机心跳。
+2. **模式 B：已授权终端 `--daemon` 守护循环（TCC / `xpcproxy` 死锁兜底 & 双保险热备）**
+   - 当任务涉及敏感硬件（麦克风/摄像头）、受 `launchd` TCC 限制，或需要防范 `backgroundtaskmanagementd`/`smd` `xpcproxy` 死锁时，提供 `--daemon --at HH:MM` 模式在 `tmux` 或终端标签页常驻。
+   - 入口应持有独立非阻塞 `daemon.lock` 防止多标签页重复启动；平时静默休眠（每 30 秒检查时间窗且响应 `SIGINT`/`SIGTERM`），**仅在命中执行窗口时**热加载最新 `.env` 配置并按需拉起 `caffeinate` 与业务进程。
+   - **主备错峰热备模式**：`launchd` 设为主路（如 `07:00`），`--daemon` 设为错峰备路（如 `07:03`）。备路唤醒时核对 `heartbeat.json` 中今日 `last_success_date`、`all_ok` 与无明文配置摘要：若主路已完成且配置未变则**零开销跳过**（不启浏览器、不重复推送）；若主路卡死或失败则自动接管补跑。
 
 3. **可选双活增强（Local Primary + Cloud Read-Only Sentinel）**
    - 若项目同时接入了远程 CI（如 GitHub Actions），不要让云端与本机同时执行有副作用的写操作；应把本机设为唯一写执行器（如 `07:00`），云端延迟错峰（如 `07:37`）仅以 `readonly` 只读核对状态，异常时发强告警。
@@ -83,7 +85,7 @@ description: Design, harden, and troubleshoot 24/7 persistent and scheduled loca
 `--doctor` 命令应一次检查并输出：
 1. 项目路径是否避开 TCC 受限目录；
 2. `.venv`、核心依赖与目标本地应用（如 `/Applications/Google Chrome.app`）是否就绪；
-3. `launchctl print "gui/$(id -u)/<label>"` 加载状态；
+3. `launchctl print "gui/$(id -u)/<label>"` 加载状态与 `state = xpcproxy` 死锁检测，同时检查 `--daemon` 备路存活 PID；
 4. `pmset -g` 的 `sleep` 与 `autorestart` 状态；
 5. `logs/heartbeat.json` 最近运行状态与今日成功标记；
 6. 核心单元测试回归结果。
@@ -92,5 +94,15 @@ description: Design, harden, and troubleshoot 24/7 persistent and scheduled loca
 
 交付前务必验证：
 1. `bash -n` 校验所有 `.sh` 脚本语法且具备可执行权限（`chmod +x`）；
-2. 单元测试覆盖死锁清理（区分死 PID 与存活 PID）、`flock` 并发互斥、原子心跳写入与 `--daemon` 单周期调度；
-3. 在目标 Mac mini 上跑通 `./run_local.sh --doctor` 与一次真实单轮试跑，确认 `logs/heartbeat.json` 状态健康且无未脱敏凭据落盘。
+2. 单元测试覆盖死锁清理（区分死 PID 与存活 PID）、`flock` 并发互斥、原子心跳写入、`--daemon` 单周期调度与双保险幂等跳过；
+3. 在目标 Mac mini 上跑通 `./run_local.sh --doctor` 与一次真实单轮试跑（及必要时 `launchctl kickstart` 验证无终端继承的真实后台执行），确认 `logs/heartbeat.json` 状态健康且无未脱敏凭据落盘。
+
+### Step 6：善后与彻底卸载交付（Decommissioning & Clean Teardown）
+
+面向普通用户交付 Mac mini 自动化项目时，**不能只写安装指南，必须在 `README.md` 与 `uninstall.sh` 中补齐“彻底停用与清场善后”清单**，明确告知以下 5 类痕迹的清理边界与验证方式（模板见 [`references/pitfalls-and-templates.md`](references/pitfalls-and-templates.md)）：
+
+1. **注销并移除系统定时任务（`LaunchAgent`）**：执行 `launchctl bootout`（兼容回退 `unload`）+ `rm -f ~/Library/LaunchAgents/<label>.plist` + `launchctl list | grep <keyword> || echo "已清理完毕"` 验证彻底卸载。
+2. **停止终端常驻进程（如有 `--daemon`）**：提示在终端按 `Ctrl+C` 或精确按脚本路径 `pkill -f` / `kill <PID>` 终止，避免残留后台进程。
+3. **项目目录与外置缓存清场**：说明哪些数据全部收口在仓库目录（`.env`、`.venv/`、`logs/`、`data/`、隔离浏览器 Profile）可随删除目录一并清除，且明确告知**不会影响系统日常浏览器或数据**；若使用了 Playwright 等全局缓存（如 `~/Library/Caches/ms-playwright`），单独提示按需清理。
+4. **系统电源设置复原（可选）**：提醒曾执行过 `sudo pmset -a sleep 0 autorestart 1` 的用户，停用后可按需在「系统设置 → 能源」或用 `pmset` 恢复默认休眠策略。
+5. **联动云端资源关闭（如有双活 CI）**：提醒在 GitHub Actions 中禁用对应 workflow（`Disable workflow`）并按需删除仓库 Secrets / Variables，防止停用本地后仍持续收到云端告警推送。

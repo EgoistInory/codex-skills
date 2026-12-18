@@ -39,7 +39,7 @@ codex-skills/
 | `hatch-pet` | Codex pet / spritesheet 生成、校验与打包流程。 |
 | `kindle-home-board-workflow` | Kindle / 电子墨水屏 / 老浏览器家庭信息板的本地同步、低频刷新、Admin 表单化与验收流程。 |
 | `macos-app-external-restart` | macOS GUI 应用外置重启、launchd 托管执行、残留进程与临时文件清理验证。 |
-| `macos-persistent-automation` | Mac mini / macOS 24/7 持久化与定时自动化部署加固：规避 launchd App Nap、休眠挂起、TCC 目录拦截、SingletonLock 死锁、并发撞车与日志膨胀，内置 `--daemon` 双模式、`flock` 互斥、原子心跳与 `--doctor` 体检规范。 |
+| `macos-persistent-automation` | Mac mini / macOS 24/7 持久化与定时自动化部署加固与善后：规避 launchd App Nap、休眠挂起、TCC 目录拦截、SingletonLock/`xpcproxy` 死锁、并发撞车与日志膨胀，内置 `--daemon` 错峰热备、`flock` 互斥、原子心跳、`--doctor` 体检与彻底卸载清场规范。 |
 | `openspec-lite-workflow` | 面向中低复杂度项目的 OpenSpec 轻量工作流，内置按需加载的计划、TDD、调试、验证和审查模块。 |
 | `project-knowledge-extractor` | 系统性只读代码库逆向复盘、架构还原、工程质量审计与“事实→原理→方法”三层知识萃取工作流，支持生成内部维护档案与净室（Clean-Room）跨项目复用设计蓝图。 |
 | `python-ai-project-dependencies` | AI / vibe-coding Python 项目的依赖选择、分组、安装与验证方法论。 |
