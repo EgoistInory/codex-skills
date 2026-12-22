@@ -42,6 +42,7 @@ codex-skills/
 | `macos-persistent-automation` | Mac mini / macOS 24/7 持久化与定时自动化部署加固与善后：规避 launchd App Nap、休眠挂起、TCC 目录拦截、SingletonLock/`xpcproxy` 死锁、并发撞车与日志膨胀，内置 `--daemon` 错峰热备、`flock` 互斥、原子心跳、`--doctor` 体检与彻底卸载清场规范。 |
 | `openspec-lite-workflow` | 面向中低复杂度项目的 OpenSpec 轻量工作流，内置按需加载的计划、TDD、调试、验证和审查模块。 |
 | `project-knowledge-extractor` | 系统性只读代码库逆向复盘、架构还原、工程质量审计与“事实→原理→方法”三层知识萃取工作流，支持生成内部维护档案与净室（Clean-Room）跨项目复用设计蓝图。 |
+| `prompt-compiler` | 跨 Antigravity（Gemini）、Codex、Claude Code 通用的本地「意图校准与提示词编译」认知预处理器：三级分诊防过编、反锚定、专家思维特征化与七大领域中文专业词库压缩。 |
 | `python-ai-project-dependencies` | AI / vibe-coding Python 项目的依赖选择、分组、安装与验证方法论。 |
 | `python-ide-debug-aligner` | 排查与修复 Python 脚本/单测在 PyCharm 中可正常 Debug 但在 VS Code / Antigravity / Cursor 中报依赖缺失、文件不存在、Git Bash 路径转义或 `PYTHONPATH`/CWD 失配的问题，自动生成对齐的 `.vscode` 调试配置。 |
 | `realistic-human-image-qa` | 写实真人生图、多参考图提示词整合、完整可复制提示词与物理现实校验。 |
