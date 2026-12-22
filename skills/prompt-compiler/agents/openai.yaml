@@ -1,4 +1,4 @@
 interface:
   display_name: "Prompt Compiler"
   short_description: "Calibrate messy voice-dump requests into outcome-first, bounded prompts"
-  default_prompt: "Use $prompt-compiler to calibrate my raw input, remove anchoring, apply professional terminology compression, and compile a ready-to-use prompt without executing the task yet."
+  default_prompt: "Use $prompt-compiler to calibrate my raw input, display the compiled prompt clearly for transparency, and directly execute the task unless handoff-only or high-risk ambiguity requires confirmation."
