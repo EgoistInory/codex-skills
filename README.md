@@ -30,6 +30,7 @@ codex-skills/
 | Skill | 用途 |
 | --- | --- |
 | `agent-handoff-workflow` | Agent 交接、上下文到顶、换会话/换模型时的项目上下文包创建与维护。 |
+| `autonomous-game-screenshot-engineering` | 全栈游戏截图自动化专家闭环方法论：基于无损实机帧/云机/端游环境，完成架构侦察、显示归一化、像素网格标定与模板实证、跨领域高鲁棒零漏截编码及四层离线/实机验证。 |
 | `fanqie-novel-workflow` | 番茄小说创作编排，覆盖选题预检、开篇小样、逐章写前检查、阶段扩写、审校、状态交接与投稿导出。 |
 | `fanqie-signing-quality-optimization` | 番茄小说签约与推荐质量全生命周期优化规范 2.0（九大质量闸门、题材纯度与受众预期防错位、真实代价防神仙平推、敏捷MVP验证流程、签约与推荐算法反断推防低质治理）。 |
 | `frontend-acceptance-workflow` | 前端实现、浏览器验收、回归排查与交付闭环。 |
