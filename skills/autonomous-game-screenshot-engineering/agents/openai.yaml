@@ -1,4 +1,4 @@
 interface:
   display_name: "Autonomous Game Screenshot Engineering"
-  short_description: "End-to-end game screenshot automation: visual calibration, normalization, zero-omission code & QA"
-  default_prompt: "Use $autonomous-game-screenshot-engineering to analyze the game screenshot spec, calibrate exact coordinates and templates from real frames or live devices, implement normalized zero-omission automation code, and verify with syntax, template, and unit tests."
+  short_description: "Autonomous game screenshot automation: spec-first triage, 9-verb provenance, cross-frame visual calibration & MockDevice QA"
+  default_prompt: "Use $autonomous-game-screenshot-engineering to autonomously triage local frames or live devices against the product screenshot spec, calibrate cross-frame templates and grid/scroll parameters, implement spec-ordered zero-omission automation code, and verify with template, unit, and MockDevice replay tests."
